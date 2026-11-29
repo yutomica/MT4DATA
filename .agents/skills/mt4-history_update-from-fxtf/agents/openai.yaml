@@ -1,0 +1,4 @@
+interface:
+  display_name: "MT4ヒストリカルデータ差分更新"
+  short_description: "FXT不整合を修復し、FXTF履歴と楽天仕様の全ティックFXTを差分更新・検証"
+  default_prompt: "$mt4-history_update-from-fxtf を使い、不整合があれば診断・修復した上で、USDJPY・EURJPY・EURUSDのH1・M30・M15をダウンロードデータの最新期間まで差分更新してください。"

@@ -1,0 +1,10 @@
+[project]
+name = "mt4data"
+version = "0.1.0"
+description = "FXTF downloads and incremental MT4 history maintenance"
+requires-python = ">=3.12"
+dependencies = [
+    "pandas>=2.2",
+    "numpy>=2.4",
+]
+
