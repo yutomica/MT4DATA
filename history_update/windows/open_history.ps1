@@ -2,9 +2,13 @@ param([Parameter(Mandatory=$true)][string]$StatePath)
 $ErrorActionPreference='Stop'
 if(@(Get-Process terminal -ErrorAction SilentlyContinue).Count -ne 0){throw 'Another MT4 is running'}
 if(Test-Path -LiteralPath $StatePath){throw 'Existing GUI state file'}
-$p=Start-Process -FilePath 'C:\Program Files (x86)\Rakuten MetaTrader 4 BackTest\terminal.exe' -PassThru
+$terminal='C:\Program Files (x86)\Rakuten MetaTrader 4 BackTest\terminal.exe'
+$launcher=Join-Path $PSScriptRoot '..\..\..\EABuilder\.agents\mt4\utils\Start-Mt4Background.ps1'
+$launcher=(Get-Item -LiteralPath $launcher).FullName
+$processId=& $launcher -TerminalPath $terminal -OpenHistory
+@{pid=$processId;terminal=$terminal}|ConvertTo-Json|Set-Content -LiteralPath $StatePath -Encoding UTF8
+$p=Get-Process -Id $processId
 $p.WaitForInputIdle(15000)|Out-Null
-@{pid=$p.Id;terminal='C:\Program Files (x86)\Rakuten MetaTrader 4 BackTest\terminal.exe'}|ConvertTo-Json|Set-Content -LiteralPath $StatePath -Encoding UTF8
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type @'
 using System;

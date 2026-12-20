@@ -7,13 +7,11 @@ import hashlib
 import json
 import subprocess
 import sys
-import shutil
-import uuid
 import re
 from datetime import datetime
 from pathlib import Path
 from file_hash import sha256_file
-from native_patcher import patch_command
+from mt4_tester import UTILS, run_tester
 
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--target',type=Path,required=True)
@@ -21,7 +19,6 @@ p.add_argument('--delta',type=Path,required=True)
 p.add_argument('--spec-csv',type=Path,required=True)
 p.add_argument('--work',type=Path,required=True)
 p.add_argument('--replace-tail',action='store_true')
-p.add_argument('--exec-root',type=Path,default=Path('/mnt/c/Users/yutom/Projects/MQL4_exec'))
 p.add_argument('--terminal',default=r'C:\Program Files (x86)\Rakuten MetaTrader 4 BackTest\terminal.exe')
 a=p.parse_args()
 root=a.target.resolve().parents[2]
@@ -54,7 +51,7 @@ subprocess.run(['/mnt/c/Windows/System32/attrib.exe','-R',target_win],check=True
 try:
     subprocess.run([sys.executable,str(engine),'apply','--work',str(w)],check=True)
     subprocess.run([sys.executable,str(engine),'inspect','--target',str(a.target),'--work',str(w/'updated-inspection')],check=True)
-    subprocess.run(patch_command(a.exec_root,a.target,a.spec_csv,symbol,period,w/'rakuten-patch.json'),check=True)
+    subprocess.run([sys.executable, str(UTILS/'patch_fxt_broker_spec.py'), str(a.target), '--spec-csv', str(a.spec_csv), '--symbol', symbol, '--period', str(period), '--model', '0', '--manifest', str(w/'rakuten-patch.json')],check=True)
 finally:
     subprocess.run(['/mnt/c/Windows/System32/attrib.exe','+R',target_win],check=True)
 patch=json.loads((w/'rakuten-patch.json').read_text())
@@ -65,18 +62,11 @@ for index,timestamp in enumerate([info['first'],manifest['boundary'],manifest['d
     begin=datetime.fromtimestamp(timestamp,timezone.utc).replace(hour=0,minute=0,second=0)
     end=begin+timedelta(days=2)
     report=w/f'probe-{index}.html'
-    report_name='delta_probe_'+uuid.uuid4().hex+'.html'
-    native_report=root/'tester/tmpdir'/report_name;native_report.parent.mkdir(exist_ok=True)
-    report_win='tester\\tmpdir\\'+report_name
-    cfg=w/f'probe-{index}.ini'
-    cfg.write_text(f'TestExpert=ProbeTesterSymbolSpec\nTestSymbol={symbol}\nTestPeriod=M{period}\nTestModel=0\nTestRecalculate=false\nTestOptimization=false\nTestDateEnable=true\nTestFromDate={begin:%Y.%m.%d}\nTestToDate={end:%Y.%m.%d}\nTestReport={report_win}\nTestReplaceReport=false\nTestShutdownTerminal=true\n')
-    if period==60:cfg.write_text(cfg.read_text().replace('TestPeriod=M60','TestPeriod=H1'))
-    cfg_win=subprocess.check_output(['wslpath','-w',str(cfg)],text=True).strip()
+    timeframe='H1' if period==60 else f'M{period}'
+    settings=f'TestExpert=ProbeTesterSymbolSpec\nTestSymbol={symbol}\nTestPeriod={timeframe}\nTestModel=0\nTestRecalculate=false\nTestOptimization=false\nTestDateEnable=true\nTestFromDate={begin:%Y.%m.%d}\nTestToDate={end:%Y.%m.%d}\nTestReplaceReport=false\nTestShutdownTerminal=true'
     date=subprocess.check_output([ps,'-NoProfile','-NonInteractive','-Command',"Get-Date -Format yyyyMMdd"],text=True).strip()
     log=root/'tester/logs'/f'{date}.log';offset=log.stat().st_size if log.exists() else 0
-    launcher=subprocess.check_output(['wslpath','-w',str(a.exec_root/'utils/Start-Mt4Background.ps1')],text=True).strip()
-    subprocess.run([ps,'-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',launcher,'-TerminalPath',a.terminal,'-ConfigPath',cfg_win],check=True)
-    if native_report.is_file():shutil.copy2(native_report,report)
+    run_tester(root, settings, report)
     if not report.is_file() or not report.stat().st_size:raise ValueError('Probe report missing')
     with log.open('rb') as f:
         marker=f.read(2);f.seek(offset);data=f.read()

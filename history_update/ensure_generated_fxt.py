@@ -47,7 +47,6 @@ with replay.open('rb') as f:
 subprocess.run([sys.executable,str(scripts/'validate_replay_tail.py'),'--reference',str(a.candidate),'--replay',str(replay),'--mapping',str(cache/'csv/replay.json'),'--expected-bars',str(a.csv_root/symbol/f'{symbol}{period}.csv'),'--expected-m1',str(a.csv_root/symbol/f'{symbol}1.csv'),'--work',str(w/'repair')],check=True)
 repair=json.loads((w/'repair/repair.json').read_text())
 del tail,rows
-original=w/'original-native.fxt';os.rename(a.candidate,original)
-os.rename(repair['output'],a.candidate)
-(w/'complete.json').write_text(json.dumps({'status':'repaired_and_validated','candidate':str(a.candidate.resolve()),'original_native':str(original),'repair':repair,'independent_replay':str(cache/name/'generation.json')},indent=2))
+os.replace(repair['output'],a.candidate)
+(w/'complete.json').write_text(json.dumps({'status':'repaired_and_validated','candidate':str(a.candidate.resolve()),'repair':repair,'independent_replay':str(cache/name/'generation.json')},indent=2))
 print(symbol,period,'native final-bar defect repaired and validated',flush=True)

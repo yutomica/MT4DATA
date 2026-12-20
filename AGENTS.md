@@ -12,7 +12,7 @@ FXTFのCSV取得、履歴整形、Rakutenバックテスト専用MT4の差分更
 - `uv sync --locked` でPython環境を準備し、MT4DATAルートから `uv run python ...` を実行する。WSLのPythonとWindowsのPythonを混同しない。
 - Windows操作は本PCのWindows PowerShellで実行する。日本語を含むPS1はUTF-8 BOMを維持する。
 - コードは単純に保ち、例外を握りつぶさない。外部プロジェクトの変更前にそのAGENTS.mdを確認する。EAの変更は本プロジェクトの通常作業範囲外。
-- 認証済みEdgeプロファイル、取得CSV/ZIP、HST保全、実行結果は `data/` または `artifacts/` に置き、Gitへ追加しない。PIN・Cookie等をログやチャットに出力しない。
+- 認証済みEdgeプロファイルと取得CSV/ZIPはGitへ追加しない。PIN・Cookie等をログやチャットに出力しない。
 
 ## 更新対象と保全
 
@@ -28,9 +28,4 @@ FXTFのCSV取得、履歴整形、Rakutenバックテスト専用MT4の差分更
 ## 検証と既知の制約
 
 コード変更後はCSV回帰テスト `uv run python tests/test_csv.py`、FXT差分回帰テスト `uv run python tests/test_fxt_delta.py` のうち影響するものを実行する。スキル変更時はskill-creatorのquick_validate.pyでも検証する。
-実データ更新は、既存全対象の検査、差分境界照合、楽天仕様・実行時Probeの完了後だけ成功とする。2026-11-28に確認したEURJPY/EURUSD M15の末尾不整合は、ユーザーの修復依頼に基づき同日修復し、実ファイル全期間検査・旧期間/末尾Probe・ハッシュ照合を完了した。正本記録は `artifacts/mt4-history-update/20261128_tail_repair/repair-summary.json`。旧 `20261128_implementation_validation.json` は修復前の記録である。その後の `data/history-update/20261128_history_update_repaired_v3` で9組の差分更新・全期間検査・楽天仕様・計27件のProbe・全12HST照合を完了した。取得CSVの最新2026-10-30 23:49まで更新済み。正本の完了記録は `artifacts/mt4-history-update/20261128_history_update_repaired/result.json`。
-末尾修復処理を変更した場合は `uv run python tests/test_fxt_tail_repair.py` も実行する。ネイティブ取り込みはdefaultの履歴を読み、接続先サーバー名のフォルダへ保存する場合がある。取り込み先の実ファイルを確認し、既存・新規ファイル双方を保全/復元対象とする。
-
-同日の通常更新run `data/history-update/20261128_history_update` は、最新2026-10-30のEURJPY M15試験生成で末尾のモデル時刻不整合が再発したため `failed_restored`。全12HSTの取り込み・照合後に元へ復元し、FXT差分は未適用。既存6月末の修復済みFXTには不整合が戻ったわけではない。詳細は同runの `pilot/failure.json` と `artifacts/mt4-history-update/20261128_history_update/result.json`。
-
-最新M1を含む生成候補の絶対末尾にも同種の不整合が生じる。更新依頼には診断・修復・再検証を含め、既知の最終バー異常は `ensure_generated_fxt.py` の隔離ネイティブ再生経路で修復して更新を継続する。未知の異常は原因と正常な修復候補を立証し、回帰テスト後に再実行する。検証を無効化したり未来の価格を作ったりしない。再生修復を変更した場合は `test_replay_csv.py`、`test_replay_tail.py`、`test_ensure_generated_fxt.py`、適用記録を変更した場合は `test_applied_integrity.py` も実行する。失敗runは保持し、新しいrunから検証済み生成物だけを再利用する。
+更新の成功条件は境界照合、全期間構造検査、楽天仕様と実行時Probe、およびHST・設定の復元確認です。一時ファイルは成功時または失敗後の復元確認時に削除します。復元未完了は完了として扱いません。
